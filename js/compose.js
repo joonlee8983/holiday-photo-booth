@@ -190,9 +190,15 @@ function composeSvg(canvas, { photos, template, layout, overlay }) {
   g.slots.forEach((s, i) => {
     const img = photos.length ? photos[i % photos.length] : null;
     ctx.save();
-    ctx.beginPath(); ctx.rect(s.x, s.y, s.w, s.h); ctx.clip();
-    ctx.fillStyle = '#222'; ctx.fillRect(s.x, s.y, s.w, s.h);
-    if (img) drawCover(ctx, img, s.x, s.y, s.w, s.h);
+    // optional slot settings: rotate (degrees clockwise about the centre), shape 'circle'
+    ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+    if (s.rotate) ctx.rotate((s.rotate * Math.PI) / 180);
+    ctx.beginPath();
+    if (s.shape === 'circle') ctx.arc(0, 0, Math.min(s.w, s.h) / 2, 0, Math.PI * 2);
+    else ctx.rect(-s.w / 2, -s.h / 2, s.w, s.h);
+    ctx.clip();
+    ctx.fillStyle = '#222'; ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
+    if (img) drawCover(ctx, img, -s.w / 2, -s.h / 2, s.w, s.h);
     ctx.restore();
   });
   if (overlay) ctx.drawImage(overlay, 0, 0, g.W, g.H);

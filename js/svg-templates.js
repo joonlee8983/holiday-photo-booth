@@ -3,7 +3,10 @@
 // The first <text> in the SVG is the title (replaced by the user's caption),
 // the second is the subtitle (kept as designed).
 
-const LAYOUT_IDS = { 'strip-4': 'strip', 'grid-2x2': 'grid' };
+// Tall 2x6 cards count as 'strip', everything else as 'grid' (the layout toggle in the app).
+function layoutGroup(geo) { return geo.height / geo.width >= 2 ? 'strip' : 'grid'; }
+// Only frames Joon approved are shown; ?preview in the URL also shows options still under review.
+function visible(t, showAll) { return showAll || !t.status || t.status === 'picked'; }
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -19,17 +22,18 @@ function setAttr(tag, name, value) {
 }
 
 // Turns the design JSON into template objects the compositor understands.
-export function templatesFromDesign(json, baseUrl) {
+export function templatesFromDesign(json, baseUrl, { showAll = false } = {}) {
   const byId = new Map();
   for (const t of json.templates || []) {
-    const layoutKey = LAYOUT_IDS[t.layout];
     const geo = json.layouts && json.layouts[t.layout];
-    if (!layoutKey || !geo) continue;
+    if (!geo || !visible(t, showAll)) continue;
+    const layoutKey = layoutGroup(geo);
     let tpl = byId.get(t.id);
     if (!tpl) {
       tpl = {
         id: t.id,
         name: t.name,
+        status: t.status || 'picked',
         kind: 'svg',
         description: t.description || '',
         defaultCaption: (t.default_text && t.default_text.title) || 'Merry Christmas',

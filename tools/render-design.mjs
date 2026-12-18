@@ -11,7 +11,7 @@ const { templatesFromDesign, personalizeSvg } = await import(path.join(appDir, '
 const { samplePhoto } = await import(path.join(appDir, 'tools/sample-photo.mjs'));
 const base = pathToFileURL(path.join(appDir, 'design') + '/');
 const json = JSON.parse(readFileSync(path.join(appDir, 'design/templates.json'), 'utf8'));
-const list = templatesFromDesign(json, base);
+const list = templatesFromDesign(json, base, { showAll: true });
 const m = createCanvas(10, 10).getContext('2d');
 const measure = (t, f) => { m.font = f; return m.measureText(t).width; };
 const caption = process.argv[2];

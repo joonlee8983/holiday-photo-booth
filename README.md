@@ -8,6 +8,7 @@ edit the caption and save or share the strip.
 - Photos never leave the device: everything is drawn on a canvas in the browser.
 - Needs HTTPS for the camera. If the camera can't open (in-app browsers), people can pick photos from their phone instead.
 - Frames: SVG overlays in `design/` (see `design/templates.json`); text-free JS templates in `templates/` are the fallback.
+- `?preview` in the URL also shows frames still under review (status "new-option" in `design/templates.json`).
 - `?demo` in the URL swaps the camera for a fake moving picture, for testing on a computer.
 
 Tools (Node, need `@napi-rs/canvas`): `tools/render-design.mjs` renders every frame with sample photos to `previews/`.

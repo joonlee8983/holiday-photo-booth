@@ -1,5 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
+  "slot_fields": "x, y, w, h; optional rotate (degrees, clockwise, about the slot center) and shape ('circle' = circle inscribed in the box). Draw rotated photos with ctx.translate(center) + ctx.rotate, circle photos clipped with ctx.arc.",
   "how_to_compose": "Canvas size = layout width x height. Draw each photo into its slot (cover-crop, mirror front-camera shots before drawing), then draw the template SVG on top at 0,0 full size. Slots are transparent holes in the SVG. Export PNG/JPEG at this size.",
   "layouts": {
     "strip-4": {
@@ -75,6 +76,204 @@
         "h": 348
       },
       "print": "4 x 5 in at 300 dpi"
+    },
+    "polaroid-4": {
+      "width": 1200,
+      "height": 1500,
+      "print": "4 x 5 in at 300 dpi",
+      "slots": [
+        {
+          "x": 105,
+          "y": 80,
+          "w": 440,
+          "h": 440,
+          "rotate": -6
+        },
+        {
+          "x": 655,
+          "y": 110,
+          "w": 440,
+          "h": 440,
+          "rotate": 5
+        },
+        {
+          "x": 115,
+          "y": 620,
+          "w": 440,
+          "h": 440,
+          "rotate": 4
+        },
+        {
+          "x": 645,
+          "y": 600,
+          "w": 440,
+          "h": 440,
+          "rotate": -5
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1180,
+        "w": 1200,
+        "h": 320
+      }
+    },
+    "clothesline-4": {
+      "width": 1200,
+      "height": 1500,
+      "print": "4 x 5 in at 300 dpi",
+      "slots": [
+        {
+          "x": 120,
+          "y": 170,
+          "w": 420,
+          "h": 420,
+          "rotate": -4
+        },
+        {
+          "x": 660,
+          "y": 190,
+          "w": 420,
+          "h": 420,
+          "rotate": 5
+        },
+        {
+          "x": 130,
+          "y": 740,
+          "w": 420,
+          "h": 420,
+          "rotate": 3
+        },
+        {
+          "x": 650,
+          "y": 725,
+          "w": 420,
+          "h": 420,
+          "rotate": -6
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1290,
+        "w": 1200,
+        "h": 210
+      }
+    },
+    "ornament-4": {
+      "width": 1200,
+      "height": 1500,
+      "print": "4 x 5 in at 300 dpi",
+      "slots": [
+        {
+          "x": 95,
+          "y": 155,
+          "w": 450,
+          "h": 450,
+          "shape": "circle"
+        },
+        {
+          "x": 655,
+          "y": 215,
+          "w": 450,
+          "h": 450,
+          "shape": "circle"
+        },
+        {
+          "x": 115,
+          "y": 715,
+          "w": 430,
+          "h": 430,
+          "shape": "circle"
+        },
+        {
+          "x": 665,
+          "y": 785,
+          "w": 410,
+          "h": 410,
+          "shape": "circle"
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1220,
+        "w": 1200,
+        "h": 280
+      }
+    },
+    "hero-3": {
+      "width": 1200,
+      "height": 1500,
+      "print": "4 x 5 in at 300 dpi",
+      "slots": [
+        {
+          "x": 48,
+          "y": 48,
+          "w": 1104,
+          "h": 640
+        },
+        {
+          "x": 48,
+          "y": 716,
+          "w": 352,
+          "h": 352
+        },
+        {
+          "x": 424,
+          "y": 716,
+          "w": 352,
+          "h": 352
+        },
+        {
+          "x": 800,
+          "y": 716,
+          "w": 352,
+          "h": 352
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1096,
+        "w": 1200,
+        "h": 404
+      },
+      "note": "4 slots: one big hero photo on top, three small squares under it."
+    },
+    "film-4": {
+      "width": 600,
+      "height": 1800,
+      "print": "2 x 6 in at 300 dpi",
+      "slots": [
+        {
+          "x": 80,
+          "y": 60,
+          "w": 440,
+          "h": 345
+        },
+        {
+          "x": 80,
+          "y": 445,
+          "w": 440,
+          "h": 345
+        },
+        {
+          "x": 80,
+          "y": 830,
+          "w": 440,
+          "h": 345
+        },
+        {
+          "x": 80,
+          "y": 1215,
+          "w": 440,
+          "h": 345
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1600,
+        "w": 600,
+        "h": 200
+      }
     }
   },
   "templates": [
@@ -88,7 +287,8 @@
         "title": "Silent Night",
         "subtitle": "DECEMBER 2026"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "picked"
     },
     {
       "id": "plaid-cabin",
@@ -100,19 +300,21 @@
         "title": "Merry Christmas",
         "subtitle": "2026"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "picked"
     },
     {
       "id": "candy-cane",
       "name": "Candy Cane",
       "layout": "grid-2x2",
       "overlay": "templates/candy-cane.svg",
-      "description": "Red and white diagonal stripes, rounded caption badge.",
+      "description": "Red, white and mint stripes, peppermints where the photos meet, and two candy canes with bows.",
       "default_text": {
         "title": "Sweet Season",
-        "subtitle": "2026"
+        "subtitle": "MERRY CHRISTMAS 2026"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "picked"
     },
     {
       "id": "gingerbread",
@@ -124,31 +326,86 @@
         "title": "Warm Wishes",
         "subtitle": "FRESH FROM THE OVEN"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "picked"
     },
     {
       "id": "string-lights",
       "name": "String Lights",
       "layout": "grid-2x2",
       "overlay": "templates/string-lights.svg",
-      "description": "Deep green with strings of glowing bulbs.",
+      "description": "Deep green with three strings of glowing bulbs and soft bokeh.",
       "default_text": {
         "title": "Merry & Bright",
         "subtitle": "2026"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "picked"
     },
     {
-      "id": "gold-minimal",
-      "name": "Gold Minimal",
-      "layout": "strip-4",
-      "overlay": "templates/gold-minimal.svg",
-      "description": "Ivory card, thin gold double rule, quiet serif.",
+      "id": "candy-cane-polaroids",
+      "name": "Candy Cane Polaroids",
+      "layout": "polaroid-4",
+      "overlay": "templates/candy-cane-polaroids.svg",
+      "description": "Four tilted instant photos taped onto peppermint stripes.",
       "default_text": {
-        "title": "Season's Greetings",
+        "title": "Sweet Season",
+        "subtitle": "MERRY CHRISTMAS 2026"
+      },
+      "season": "christmas",
+      "status": "new-option"
+    },
+    {
+      "id": "string-lights-clothesline",
+      "name": "String Lights Clothesline",
+      "layout": "clothesline-4",
+      "overlay": "templates/string-lights-clothesline.svg",
+      "description": "Instant photos clipped to two strings of glowing bulbs.",
+      "default_text": {
+        "title": "Merry & Bright",
         "subtitle": "2026"
       },
-      "season": "christmas"
+      "season": "christmas",
+      "status": "new-option"
+    },
+    {
+      "id": "ornaments",
+      "name": "Ornaments",
+      "layout": "ornament-4",
+      "overlay": "templates/ornaments.svg",
+      "description": "Round photos hanging as gold-capped ornaments, with holly.",
+      "default_text": {
+        "title": "Holly Jolly",
+        "subtitle": "CHRISTMAS 2026"
+      },
+      "season": "christmas",
+      "status": "new-option"
+    },
+    {
+      "id": "cozy-cocoa",
+      "name": "Cozy Cocoa",
+      "layout": "hero-3",
+      "overlay": "templates/cozy-cocoa.svg",
+      "description": "One big photo and three small ones on a knit background, with a cocoa mug.",
+      "default_text": {
+        "title": "Cozy & Merry",
+        "subtitle": "HOT COCOA CLUB · 2026"
+      },
+      "season": "christmas",
+      "status": "new-option"
+    },
+    {
+      "id": "holiday-film",
+      "name": "Holiday Film",
+      "layout": "film-4",
+      "overlay": "templates/holiday-film.svg",
+      "description": "A strip of old film with sprocket holes and frame numbers.",
+      "default_text": {
+        "title": "Season's Greetings",
+        "subtitle": "ROLL 25 · DECEMBER"
+      },
+      "season": "christmas",
+      "status": "new-option"
     }
   ]
 }

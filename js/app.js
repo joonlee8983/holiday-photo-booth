@@ -179,7 +179,7 @@ async function loadDesignTemplates() {
     const base = new URL('/design/', location.href);
     const res = await fetch(new URL('templates.json', base), { cache: 'no-cache' });
     if (!res.ok) return;
-    const list = templatesFromDesign(await res.json(), base);
+    const list = templatesFromDesign(await res.json(), base, { showAll: params.has('preview') });
     await Promise.all(list.map(async (t) => {
       for (const g of Object.values(t.layouts)) {
         const r = await fetch(g.url);
