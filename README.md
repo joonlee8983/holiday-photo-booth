@@ -1,8 +1,9 @@
 # Holiday Photo Booth
 
-A Christmas photo booth that runs in the phone's browser. Tap "Step inside", strike 4 poses
-(3-2-1 countdown with a flash), tap your photos in the order you want, then pick a frame,
-edit the caption and save or share the strip.
+A Christmas photo booth that runs in the phone's browser. Pick a frame (4-photo strips and cards,
+or 6-photo 2x3 cards), strike that many poses back to back (3-2-1 countdown with a flash), reshoot
+any you don't like, tap your photos in the order you want while the frame fills in live, then edit
+the caption and save to Photos or share.
 
 - Plain HTML + ES modules, no build step. Deploys as a static site (Vercel: framework "Other", no build command).
 - Photos never leave the device: everything is drawn on a canvas in the browser.

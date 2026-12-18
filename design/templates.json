@@ -1,5 +1,6 @@
 {
-  "version": 2,
+  "version": 3,
+  "notes": "A template id can appear more than once, one entry per layout (silent-night, plaid-cabin and string-lights also have grid-2x3). grid-2x3 takes 6 photos.",
   "slot_fields": "x, y, w, h; optional rotate (degrees, clockwise, about the slot center) and shape ('circle' = circle inscribed in the box). Draw rotated photos with ctx.translate(center) + ctx.rotate, circle photos clipped with ctx.arc.",
   "how_to_compose": "Canvas size = layout width x height. Draw each photo into its slot (cover-crop, mirror front-camera shots before drawing), then draw the template SVG on top at 0,0 full size. Slots are transparent holes in the SVG. Export PNG/JPEG at this size.",
   "layouts": {
@@ -238,6 +239,56 @@
       },
       "note": "4 slots: one big hero photo on top, three small squares under it."
     },
+    "grid-2x3": {
+      "width": 1200,
+      "height": 1800,
+      "print": "4 x 6 in at 300 dpi",
+      "slots": [
+        {
+          "x": 48,
+          "y": 48,
+          "w": 540,
+          "h": 440
+        },
+        {
+          "x": 612,
+          "y": 48,
+          "w": 540,
+          "h": 440
+        },
+        {
+          "x": 48,
+          "y": 512,
+          "w": 540,
+          "h": 440
+        },
+        {
+          "x": 612,
+          "y": 512,
+          "w": 540,
+          "h": 440
+        },
+        {
+          "x": 48,
+          "y": 976,
+          "w": 540,
+          "h": 440
+        },
+        {
+          "x": 612,
+          "y": 976,
+          "w": 540,
+          "h": 440
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1416,
+        "w": 1200,
+        "h": 384
+      },
+      "note": "6 slots, 2 columns x 3 rows, read left to right then top to bottom."
+    },
     "film-4": {
       "width": 600,
       "height": 1800,
@@ -353,7 +404,7 @@
         "subtitle": "MERRY CHRISTMAS 2026"
       },
       "season": "christmas",
-      "status": "new-option"
+      "status": "picked"
     },
     {
       "id": "string-lights-clothesline",
@@ -366,7 +417,7 @@
         "subtitle": "2026"
       },
       "season": "christmas",
-      "status": "new-option"
+      "status": "picked"
     },
     {
       "id": "ornaments",
@@ -379,7 +430,7 @@
         "subtitle": "CHRISTMAS 2026"
       },
       "season": "christmas",
-      "status": "new-option"
+      "status": "picked"
     },
     {
       "id": "cozy-cocoa",
@@ -392,7 +443,7 @@
         "subtitle": "HOT COCOA CLUB · 2026"
       },
       "season": "christmas",
-      "status": "new-option"
+      "status": "picked"
     },
     {
       "id": "holiday-film",
@@ -405,7 +456,46 @@
         "subtitle": "ROLL 25 · DECEMBER"
       },
       "season": "christmas",
-      "status": "new-option"
+      "status": "picked"
+    },
+    {
+      "id": "silent-night",
+      "name": "Silent Night",
+      "layout": "grid-2x3",
+      "overlay": "templates/silent-night-6.svg",
+      "description": "Six photos under a snowy navy sky, gold stars and a snow drift.",
+      "default_text": {
+        "title": "Silent Night",
+        "subtitle": "DECEMBER 2026"
+      },
+      "season": "christmas",
+      "status": "picked"
+    },
+    {
+      "id": "plaid-cabin",
+      "name": "Plaid Cabin",
+      "layout": "grid-2x3",
+      "overlay": "templates/plaid-cabin-6.svg",
+      "description": "Six photos on red and green tartan with a big cream name plate.",
+      "default_text": {
+        "title": "Merry Christmas",
+        "subtitle": "2026"
+      },
+      "season": "christmas",
+      "status": "picked"
+    },
+    {
+      "id": "string-lights",
+      "name": "String Lights",
+      "layout": "grid-2x3",
+      "overlay": "templates/string-lights-6.svg",
+      "description": "Six photos on deep green with three strings of glowing bulbs.",
+      "default_text": {
+        "title": "Merry & Bright",
+        "subtitle": "2026"
+      },
+      "season": "christmas",
+      "status": "picked"
     }
   ]
 }

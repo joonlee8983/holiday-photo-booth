@@ -1,21 +1,26 @@
-import { compose, formatDate, SHOTS, slotAspect, templateLayouts } from './compose.js';
+import { compose, formatDate, slotAspect, slotCount, templateLayouts, layoutLabel } from './compose.js';
 import { TEMPLATES as BUILT_IN } from '../templates/index.js';
 import { templatesFromDesign, personalizeSvg, guessSwatch } from './svg-templates.js';
 
 let TEMPLATES = [...BUILT_IN];
 
 const $ = (id) => document.getElementById(id);
-const screens = { home: $('home'), booth: $('booth'), arrange: $('arrange'), result: $('result') };
+const screens = { home: $('home'), booth: $('booth'), result: $('result') };
 const video = $('video');
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo'); // test hook: fake camera stream
 
 const state = {
-  layout: 'strip',
+  layout: 'strip-4', // shape + photo count of the chosen frame
+  shotCount: 4,
   facing: 'user',
   stream: null,
   shots: [],    // photos in the order they were taken
-  photos: [],   // photos in the order the user picked
+  picks: [],    // shot indexes in the order the user tapped them
+  step: 'frame', // studio step: frame -> order -> done
+  retakeMode: false,
+  retakeSel: [],    // shots picked for a reshoot
+  retakeQueue: [],  // shots being reshot in the booth right now
   templateId: TEMPLATES[0].id,
   caption: 'Merry Christmas',
   captionEdited: false,
@@ -197,8 +202,7 @@ async function loadDesignTemplates() {
       const first = TEMPLATES.find((t) => supports(t, state.layout));
       if (first) { state.templateId = first.id; applyDefaultCaption(); }
     }
-    $('templatePicker').innerHTML = '';
-    if (screens.result.classList.contains('active')) { buildPicker(); render(); }
+    if (screens.result.classList.contains('active') && state.step === 'frame') { buildSeg(); buildPicker(); render(); }
   } catch (e) {
     console.warn('design templates not loaded', e);
   }
@@ -226,10 +230,10 @@ function setViewfinderAspect() {
   vf.style.setProperty('--vf-aspect-num', String(a));
 }
 
-function resetTray() {
+function resetTray(count = state.shotCount) {
   const tray = $('tray');
   tray.innerHTML = '';
-  for (let i = 0; i < SHOTS; i++) {
+  for (let i = 0; i < count; i++) {
     const d = document.createElement('div');
     d.className = 'thumb';
     tray.appendChild(d);
@@ -267,26 +271,31 @@ function flash() {
   f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
 }
 
-const PROMPTS = ['Big smiles!', 'Now a silly face!', 'Strike a pose!', 'Last one, make it count!'];
+const PROMPTS = ['Big smiles!', 'Now a silly face!', 'Strike a pose!', 'Group hug!', 'Act surprised!'];
 
 async function runSession() {
   if (state.running) return;
   state.running = true;
   state.abort = false;
-  state.shots = [];
-  resetTray();
+  const retaking = state.retakeQueue.length > 0;
+  const targets = retaking ? state.retakeQueue.slice() : [...Array(state.shotCount).keys()];
+  if (!retaking) state.shots = [];
+  const fresh = [];
+  resetTray(targets.length);
   audioCtx();
   const btn = $('shutterBtn');
   btn.disabled = true;
   $('flipBtn').disabled = true;
-  for (let i = 0; i < SHOTS; i++) {
-    $('prompt').textContent = `${PROMPTS[i] || 'Smile!'}  (${i + 1} of ${SHOTS})`;
+  const n = targets.length;
+  for (let i = 0; i < n; i++) {
+    const last = i === n - 1 && n > 1;
+    $('prompt').textContent = `${last ? 'Last one, make it count!' : PROMPTS[i % PROMPTS.length]}  (${i + 1} of ${n})`;
     await countdown(3);
     if (state.abort) break;
     const frame = grabFrame();
     flash();
     shutterSound();
-    if (frame) { state.shots.push(frame); addThumb(i, frame); }
+    if (frame) { fresh[i] = frame; addThumb(i, frame); }
     await sleep(700);
   }
   $('prompt').textContent = '';
@@ -294,31 +303,112 @@ async function runSession() {
   btn.disabled = false;
   $('flipBtn').disabled = false;
   if (state.abort) return;
+  if (retaking) {
+    targets.forEach((idx, i) => { if (fresh[i]) state.shots[idx] = fresh[i]; });
+    state.retakeQueue = [];
+  } else {
+    state.shots = fresh.filter(Boolean);
+  }
   if (state.shots.length) {
     stopCamera();
-    showArrange();
+    openOrder(retaking);
   } else {
     toast("The camera didn't give us a picture. Try again.");
   }
 }
 
-/* ---------------- arrange: user picks the photo order ---------------- */
-const picks = [];
+/* ---------------- studio: pick frame -> order photos (live) -> save ---------------- */
 function previewURL(canvas) {
   if (!canvas._preview) {
     const t = document.createElement('canvas');
-    const s = Math.min(1, 480 / canvas.width);
+    const s = Math.min(1, 360 / Math.min(canvas.width, canvas.height));
     t.width = Math.round(canvas.width * s); t.height = Math.round(canvas.height * s);
     t.getContext('2d').drawImage(canvas, 0, 0, t.width, t.height);
     canvas._preview = t.toDataURL('image/jpeg', 0.8);
   }
   return canvas._preview;
 }
-function showArrange() {
-  if (state.shots.length < 2) { state.photos = state.shots.slice(); showResult(true); return; }
-  picks.length = 0;
-  const grid = $('arrangeGrid');
-  grid.innerHTML = '';
+function orderComplete() { return state.picks.length >= state.shots.length; }
+
+// Photos to draw, slot by slot, for the current step.
+function photosForRender() {
+  const shots = state.shots;
+  if (state.step === 'order') {
+    const n = slotCount(currentTemplate(), state.layout);
+    const out = state.picks.map((i) => shots[i]);
+    if (!orderComplete()) while (out.length < n) out.push(null); // empty numbered spots
+    return out;
+  }
+  if (state.picks.length && orderComplete()) return state.picks.map((i) => shots[i]);
+  return shots.slice();
+}
+
+const STEP_TEXT = {
+  frame: ['Step 1 of 3', 'Pick your frame', 'Swipe through the frames below.'],
+  order: ['Step 3 of 3', 'Put your photos in order', ''],
+  done: ['', 'Your photos are ready!', ''],
+};
+function setStep(step) {
+  state.step = step;
+  const r = $('result');
+  r.dataset.step = step;
+  $('stepFrame').hidden = step !== 'frame';
+  $('stepOrder').hidden = step !== 'order';
+  $('stepDone').hidden = step !== 'done';
+  const [label, title, hint] = STEP_TEXT[step];
+  $('stepLabel').textContent = label;
+  $('stepLabel').hidden = !label;
+  $('resultTitle').textContent = title;
+  $('resultHint').textContent = hint;
+  if (step === 'order') { buildOrderTray(); updateOrder(); }
+  if (step === 'frame') {
+    const shot = state.shots.length > 0;
+    $('useFrameBtn').hidden = shot;
+    $('framePickBtn').hidden = shot;
+    $('toOrderBtn').hidden = !shot;
+    buildSeg(); buildPicker();
+  }
+  if (step === 'done') updateSaveUi();
+  window.scrollTo(0, 0);
+}
+
+// Start: pick a frame before shooting, so we know how many photos to take.
+function openFrames() {
+  state.shots = [];
+  state.picks = [];
+  show('result');
+  reconcile('layout');
+  applyDefaultCaption();
+  $('resultImg').classList.remove('developing');
+  setStep('frame');
+  render();
+}
+// After shooting: tap photos in order, with the chosen frame filling in live.
+function openOrder(keepPicks = false) {
+  state.retakeMode = false; state.retakeSel = [];
+  if (!keepPicks) state.picks = state.shots.length < 2 ? [0] : [];
+  show('result');
+  $('resultImg').classList.remove('developing');
+  if (state.shots.length < 2) { finishOrder(); return; }
+  setStep('order');
+  render();
+}
+function chooseFrame() {
+  state.shotCount = slotCount(currentTemplate(), state.layout);
+}
+function goToBooth() {
+  state.retakeQueue = [];
+  chooseFrame();
+  setViewfinderAspect();
+  resetTray();
+  show('booth');
+  startCamera();
+}
+
+function buildOrderTray() {
+  const tray = $('orderTray');
+  tray.innerHTML = '';
+  tray.style.setProperty('--cols', state.shots.length > 4 ? 3 : Math.max(2, state.shots.length));
   state.shots.forEach((shot, i) => {
     const b = document.createElement('button');
     b.className = 'pick';
@@ -328,37 +418,51 @@ function showArrange() {
     img.alt = `Photo ${i + 1}`;
     const badge = document.createElement('span');
     badge.className = 'badge';
-    b.append(img, badge);
+    const tag = document.createElement('span');
+    tag.className = 'retake-tag';
+    tag.textContent = 'Retake';
+    b.append(img, badge, tag);
     b.addEventListener('click', () => {
-      const at = picks.indexOf(i);
-      if (at >= 0) picks.splice(at, 1); else picks.push(i);
-      updateArrange();
+      if (state.retakeMode) {
+        const at = state.retakeSel.indexOf(i);
+        if (at >= 0) state.retakeSel.splice(at, 1); else state.retakeSel.push(i);
+        updateOrder();
+        return;
+      }
+      const at = state.picks.indexOf(i);
+      if (at >= 0) state.picks.splice(at, 1); else state.picks.push(i);
+      updateOrder();
+      render();
     });
-    grid.appendChild(b);
+    tray.appendChild(b);
   });
-  show('arrange');
-  updateArrange();
 }
-function updateArrange() {
+function updateOrder() {
   const n = state.shots.length;
-  [...$('arrangeGrid').children].forEach((b) => {
-    const at = picks.indexOf(Number(b.dataset.i));
+  [...$('orderTray').children].forEach((b) => {
+    const at = state.picks.indexOf(Number(b.dataset.i));
     b.classList.toggle('chosen', at >= 0);
     b.querySelector('.badge').textContent = at >= 0 ? String(at + 1) : '';
     b.setAttribute('aria-label', at >= 0 ? `Photo, spot ${at + 1}` : 'Photo, not placed yet');
   });
-  const done = picks.length === n;
-  $('arrangeDoneBtn').disabled = !done;
-  $('arrangeHint').textContent = done
-    ? 'All set! Tap a photo again to change it.'
-    : `Tap the photo you want in spot ${picks.length + 1} of ${n}.`;
-}
-function finishArrange(order) {
-  state.photos = order.map((i) => state.shots[i]);
-  showResult(true);
+  const rm = state.retakeMode;
+  [...$('orderTray').children].forEach((b) => b.classList.toggle('retake', rm && state.retakeSel.includes(Number(b.dataset.i))));
+  $('orderTray').classList.toggle('retaking', rm);
+  $('orderTools').hidden = rm;
+  $('orderDoneBtn').hidden = rm;
+  $('retakeTools').hidden = !rm;
+  const k = state.retakeSel.length;
+  $('retakeGoBtn').disabled = !k;
+  $('retakeGoBtn').textContent = k ? `Reshoot ${k} photo${k > 1 ? 's' : ''}` : 'Reshoot';
+  if (rm) { $('resultHint').textContent = 'Tap the photos you want to reshoot.'; return; }
+  const done = orderComplete();
+  $('orderDoneBtn').disabled = !done;
+  $('resultHint').textContent = done
+    ? 'Looks good? Tap a photo again to take it out.'
+    : `Tap the photo for spot ${state.picks.length + 1} of ${n}.`;
 }
 
-/* ---------------- result ---------------- */
+/* ---------------- result rendering ---------------- */
 let fontsReady = null;
 function loadFonts() {
   if (!fontsReady) {
@@ -389,7 +493,7 @@ async function render() {
   }
   const canvas = document.createElement('canvas');
   compose(canvas, {
-    photos: state.photos,
+    photos: photosForRender(),
     template,
     layout: state.layout,
     caption: state.caption,
@@ -404,22 +508,45 @@ async function render() {
   $('resultImg').src = state.blobUrl;
 }
 
-async function showResult(animate) {
-  show('result');
-  reconcile();
-  applyDefaultCaption();
-  syncSeg();
-  buildPicker();
+async function finishOrder() {
+  setStep('done');
   const img = $('resultImg');
   img.classList.remove('developing');
   await render();
-  if (animate) { void img.offsetWidth; img.classList.add('developing'); }
+  void img.offsetWidth; img.classList.add('developing');
 }
 
+// Layout keys on offer; once photos are taken, only those with the same number of spots.
+function layoutsOnOffer() {
+  const keys = [];
+  TEMPLATES.forEach((t) => templateLayouts(t).forEach((k) => { if (!keys.includes(k)) keys.push(k); }));
+  const order = (k) => { const [shape, n] = k.split('-'); return Number(n) * 10 + (shape === 'strip' ? 0 : 1); };
+  keys.sort((a, b) => order(a) - order(b));
+  return state.shots.length ? keys.filter((k) => Number(k.split('-')[1]) === state.shots.length || state.shots.length < 2) : keys;
+}
+function buildSeg() {
+  const seg = $('layoutSeg');
+  seg.innerHTML = '';
+  const keys = layoutsOnOffer();
+  if (!keys.includes(state.layout) && keys.length) { state.layout = keys[0]; reconcile('layout'); applyDefaultCaption(); }
+  keys.forEach((k) => {
+    const b = document.createElement('button');
+    b.className = 'seg-btn';
+    b.setAttribute('role', 'radio');
+    b.dataset.layout = k;
+    b.textContent = layoutLabel(k);
+    b.addEventListener('click', () => {
+      state.layout = k; reconcile('layout'); applyDefaultCaption(); syncSeg(); buildPicker(); render();
+    });
+    seg.appendChild(b);
+  });
+  seg.hidden = keys.length < 2;
+  syncSeg();
+}
 function buildPicker() {
   const p = $('templatePicker');
-  if (p.childElementCount) { markPicker(); return; }
-  TEMPLATES.forEach((t) => {
+  p.innerHTML = '';
+  TEMPLATES.filter((t) => supports(t, state.layout)).forEach((t) => {
     const b = document.createElement('button');
     b.className = 'tpl-chip';
     b.setAttribute('role', 'radio');
@@ -428,7 +555,7 @@ function buildPicker() {
     b.innerHTML = `<span class="sw" style="background:linear-gradient(135deg, ${a} 0 55%, ${c} 55% 100%)"></span><span></span>`;
     b.lastChild.textContent = t.name;
     b.addEventListener('click', () => {
-      state.templateId = t.id; reconcile(); applyDefaultCaption(); markPicker(); syncSeg(); render();
+      state.templateId = t.id; reconcile(); applyDefaultCaption(); markPicker(); render();
     });
     p.appendChild(b);
   });
@@ -444,18 +571,28 @@ function markPicker() {
 function syncSeg() {
   document.querySelectorAll('.seg-btn').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.layout === state.layout)));
 }
-function syncHomeLayout() {
-  document.querySelectorAll('.layout-card').forEach((b) => {
-    const on = b.dataset.layout === state.layout;
-    b.classList.toggle('selected', on);
-    b.setAttribute('aria-checked', String(on));
-  });
-}
 
 function fileName() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
   return `holiday-photobooth-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`;
+}
+
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+function canShareFile() {
+  if (!state.blob || !navigator.canShare) return false;
+  try { return navigator.canShare({ files: [new File([state.blob], 'x.jpg', { type: 'image/jpeg' })] }); }
+  catch { return false; }
+}
+function updateSaveUi() {
+  const share = !!navigator.share;
+  // iPhone: the share sheet's "Save Image" puts it in Photos, so one button does both.
+  $('shareBtn').hidden = !share || IS_IOS;
+  $('saveHint').textContent = IS_IOS
+    ? 'Tap Save to Photos, then "Save Image".'
+    : IS_ANDROID ? 'Saves to your gallery (Downloads).' : '';
 }
 
 function download() {
@@ -466,20 +603,38 @@ function download() {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast('Saved! Check your downloads or photos.');
+  toast('Saved! Look in your Downloads.');
+}
+
+function showSaveSheet() {
+  $('saveSheetImg').src = state.blobUrl;
+  $('saveSheet').hidden = false;
+}
+
+function shareFile(onFail) {
+  const file = new File([state.blob], fileName(), { type: 'image/jpeg' });
+  // Called straight from the tap (no awaits before it) so iOS allows it.
+  navigator.share({ files: [file], title: 'Holiday Photo Booth' }).catch((e) => {
+    if (e && e.name !== 'AbortError') onFail();
+  });
+}
+
+function saveToPhotos() {
+  if (!state.blob) return;
+  if (IS_IOS) {
+    if (canShareFile()) shareFile(showSaveSheet);
+    else showSaveSheet();
+  } else if (IS_ANDROID) {
+    download();
+  } else {
+    download();
+  }
 }
 
 function share() {
   if (!state.blob) return;
-  const file = new File([state.blob], fileName(), { type: 'image/jpeg' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    // Called straight from the tap (no awaits before it) so iOS allows it.
-    navigator.share({ files: [file], title: 'Holiday Photo Booth' }).catch((e) => {
-      if (e && e.name !== 'AbortError') download();
-    });
-  } else {
-    download();
-  }
+  if (canShareFile()) shareFile(download);
+  else download();
 }
 
 function invite() {
@@ -513,7 +668,7 @@ function loadImage(file) {
   });
 }
 async function onFiles(e) {
-  const files = [...(e.target.files || [])].slice(0, SHOTS);
+  const files = [...(e.target.files || [])].slice(0, state.shotCount);
   e.target.value = '';
   if (!files.length) return;
   const imgs = (await Promise.all(files.map(loadImage))).filter(Boolean);
@@ -521,30 +676,21 @@ async function onFiles(e) {
   if (imgs.length < files.length) toast('Some photos could not be opened.');
   state.shots = imgs;
   stopCamera();
-  showArrange();
+  openOrder();
 }
 function pickPhotos() { $('fileInput').click(); }
 
 /* ---------------- wiring ---------------- */
-document.querySelectorAll('.layout-card').forEach((b) => b.addEventListener('click', () => {
-  state.layout = b.dataset.layout; syncHomeLayout();
-}));
-document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
-  state.layout = b.dataset.layout; reconcile('layout'); markPicker(); syncSeg(); syncHomeLayout(); render();
-}));
-
-$('enterBtn').addEventListener('click', () => {
-  audioCtx();
-  setViewfinderAspect();
-  resetTray();
-  show('booth');
-  startCamera();
-});
-$('homePickBtn').addEventListener('click', pickPhotos);
+$('enterBtn').addEventListener('click', () => { audioCtx(); openFrames(); });
+$('useFrameBtn').addEventListener('click', () => { audioCtx(); goToBooth(); });
+$('framePickBtn').addEventListener('click', () => { chooseFrame(); pickPhotos(); });
 $('errPickBtn').addEventListener('click', pickPhotos);
 $('fileInput').addEventListener('change', onFiles);
 $('retryCamBtn').addEventListener('click', startCamera);
-$('backBtn').addEventListener('click', () => { state.abort = true; stopCamera(); show('home'); });
+$('backBtn').addEventListener('click', () => {
+  state.abort = true; stopCamera();
+  if (state.retakeQueue.length) { state.retakeQueue = []; openOrder(true); } else openFrames();
+});
 $('flipBtn').addEventListener('click', () => {
   state.facing = state.facing === 'user' ? 'environment' : 'user';
   startCamera();
@@ -564,21 +710,36 @@ $('captionInput').addEventListener('input', (e) => {
   clearTimeout(capTimer);
   capTimer = setTimeout(render, 250);
 });
-$('arrangeDoneBtn').addEventListener('click', () => finishArrange(picks.slice()));
-$('arrangeKeepBtn').addEventListener('click', () => finishArrange(state.shots.map((_, i) => i)));
-$('arrangeResetBtn').addEventListener('click', () => { picks.length = 0; updateArrange(); });
-$('reorderBtn').addEventListener('click', showArrange);
-$('shareBtn').addEventListener('click', share);
-$('saveBtn').addEventListener('click', download);
-$('inviteBtn').addEventListener('click', invite);
-$('againBtn').addEventListener('click', () => {
+$('toOrderBtn').addEventListener('click', () => {
+  if (state.shots.length < 2) { state.picks = [0]; finishOrder(); return; }
+  if (!orderComplete()) state.picks = [];
+  setStep('order');
+  render();
+});
+$('orderDoneBtn').addEventListener('click', finishOrder);
+$('retakeModeBtn').addEventListener('click', () => { state.retakeMode = true; state.retakeSel = []; updateOrder(); });
+$('retakeCancelBtn').addEventListener('click', () => { state.retakeMode = false; state.retakeSel = []; updateOrder(); });
+$('retakeGoBtn').addEventListener('click', () => {
+  if (!state.retakeSel.length) return;
+  state.retakeQueue = state.retakeSel.slice().sort((a, b) => a - b);
+  state.retakeMode = false; state.retakeSel = [];
+  audioCtx();
   setViewfinderAspect();
-  resetTray();
+  resetTray(state.retakeQueue.length);
   show('booth');
   startCamera();
 });
+$('orderKeepBtn').addEventListener('click', () => { state.picks = state.shots.map((_, i) => i); updateOrder(); render(); });
+$('orderResetBtn').addEventListener('click', () => { state.picks = []; updateOrder(); render(); });
+$('backToFrameBtn').addEventListener('click', () => { setStep('frame'); render(); });
+$('changeFrameBtn').addEventListener('click', () => { setStep('frame'); render(); });
+$('reorderBtn').addEventListener('click', () => { state.picks = []; setStep('order'); render(); });
+$('shareBtn').addEventListener('click', share);
+$('saveBtn').addEventListener('click', saveToPhotos);
+$('saveSheetClose').addEventListener('click', () => { $('saveSheet').hidden = true; });
+$('inviteBtn').addEventListener('click', invite);
+$('againBtn').addEventListener('click', goToBooth);
 
-if (!navigator.share) $('shareBtn').hidden = true;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.running) { state.abort = true; }
 });

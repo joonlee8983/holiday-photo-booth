@@ -6,11 +6,10 @@ export const LAYOUTS = {
   grid:  { id: 'grid',  label: 'Grid',  W: 1200, H: 1500, cols: 2, rows: 2, margin: 56, gap: 28, footer: 230 },
 };
 
-export const SHOTS = 4;
 
 // Geometry handed to every template hook.
 export function computeLayout(id) {
-  const d = LAYOUTS[id] || LAYOUTS.strip;
+  const d = LAYOUTS[id] || LAYOUTS[String(id).split('-')[0]] || LAYOUTS.strip;
   const { W, H, cols, rows, margin: m, gap, footer } = d;
   const w = (W - 2 * m - (cols - 1) * gap) / cols;
   const h = (H - m - footer - (rows - 1) * gap) / rows;
@@ -124,6 +123,33 @@ export function drawDefaultCaption(ctx, L, t, caption, dateText) {
   ctx.restore();
 }
 
+// Photo for slot i: an explicit null means "not chosen yet" (draw a numbered placeholder);
+// if there are fewer photos than slots, they repeat.
+function photoFor(photos, i) {
+  if (!photos.length) return null;
+  if (i < photos.length) return photos[i];
+  const real = photos.filter(Boolean);
+  return real.length ? real[i % real.length] : null;
+}
+function placeholder(ctx, x, y, w, h, n) {
+  ctx.fillStyle = '#3a2a2c';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.font = `700 ${Math.round(Math.min(w, h) * 0.32)}px "Inter", Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(n), x + w / 2, y + h / 2);
+}
+
+// Number of photo spots in a template/layout.
+export function slotCount(t, layout) {
+  if (t && t.kind === 'svg') {
+    const g = t.layouts[layout] || Object.values(t.layouts)[0];
+    return g.slots.length;
+  }
+  return computeLayout(layout).slots.length;
+}
+
 // Main entry. photos: array of canvas/ImageBitmap/HTMLImageElement (any length >= 1).
 export function compose(canvas, opts) {
   if (opts.template && opts.template.kind === 'svg') return composeSvg(canvas, opts);
@@ -148,13 +174,14 @@ export function compose(canvas, opts) {
   hook('background', L, rng);
   L.slots.forEach((s, i) => {
     hook('beforePhoto', s, i, L, rng);
-    const img = photos.length ? photos[i % photos.length] : null;
+    const img = photoFor(photos, i);
     ctx.save();
     roundRectPath(ctx, s.x, s.y, s.w, s.h, radius);
     ctx.clip();
     ctx.fillStyle = '#222';
     ctx.fillRect(s.x, s.y, s.w, s.h);
     if (img) drawCover(ctx, img, s.x, s.y, s.w, s.h);
+    else placeholder(ctx, s.x, s.y, s.w, s.h, i + 1);
     ctx.restore();
     hook('afterPhoto', s, i, L, rng);
   });
@@ -164,9 +191,9 @@ export function compose(canvas, opts) {
   return canvas;
 }
 
-// Layouts a template can render ('strip', 'grid').
+// Layouts a template can render ('strip-4', 'grid-4', 'grid-6', ...).
 export function templateLayouts(t) {
-  return t && t.kind === 'svg' ? Object.keys(t.layouts) : Object.keys(LAYOUTS);
+  return t && t.kind === 'svg' ? Object.keys(t.layouts) : ['strip-4', 'grid-4'];
 }
 
 // Photo aspect for the live preview crop.
@@ -188,7 +215,7 @@ function composeSvg(canvas, { photos, template, layout, overlay }) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, g.W, g.H);
   g.slots.forEach((s, i) => {
-    const img = photos.length ? photos[i % photos.length] : null;
+    const img = photoFor(photos, i);
     ctx.save();
     // optional slot settings: rotate (degrees clockwise about the centre), shape 'circle'
     ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
@@ -199,8 +226,15 @@ function composeSvg(canvas, { photos, template, layout, overlay }) {
     ctx.clip();
     ctx.fillStyle = '#222'; ctx.fillRect(-s.w / 2, -s.h / 2, s.w, s.h);
     if (img) drawCover(ctx, img, -s.w / 2, -s.h / 2, s.w, s.h);
+    else placeholder(ctx, -s.w / 2, -s.h / 2, s.w, s.h, i + 1);
     ctx.restore();
   });
   if (overlay) ctx.drawImage(overlay, 0, 0, g.W, g.H);
   return canvas;
+}
+
+// Button label for a layout key.
+export function layoutLabel(key) {
+  const [shape, n] = String(key).split('-');
+  return `${n} photos · ${shape === 'strip' ? 'strip' : 'card'}`;
 }

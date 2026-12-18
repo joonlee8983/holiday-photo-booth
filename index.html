@@ -28,21 +28,9 @@
       <div class="bulbs" aria-hidden="true"></div>
       <h1 class="sign"><span>Holiday</span> Photo Booth</h1>
     </div>
-    <p class="tagline">Strike 4 poses. Get a festive photo strip.</p>
-
-    <div class="layout-pick" role="radiogroup" aria-label="Choose a layout">
-      <button class="layout-card selected" data-layout="strip" role="radio" aria-checked="true">
-        <span class="mini strip" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>Classic strip</span>
-      </button>
-      <button class="layout-card" data-layout="grid" role="radio" aria-checked="false">
-        <span class="mini grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>2 x 2 grid</span>
-      </button>
-    </div>
+    <p class="tagline">Pick a frame, strike a few poses, get a festive photo strip.</p>
 
     <button id="enterBtn" class="big-btn">Step inside</button>
-    <button id="homePickBtn" class="link-btn">or use photos from my phone</button>
 
     <p class="fine">Your photos stay on your phone. Nothing is uploaded.</p>
   </section>
@@ -82,24 +70,12 @@
     </div>
   </section>
 
-  <!-- ARRANGE -->
-  <section id="arrange" class="screen" aria-label="Choose the photo order">
+  <!-- STUDIO: pick frame -> put photos in order (live preview) -> save -->
+  <section id="result" class="screen" aria-label="Your photos" data-step="frame">
     <header class="result-top">
-      <h2>Pick your order</h2>
-      <p class="fine" id="arrangeHint">Tap your photos in the order you want them on the strip.</p>
-    </header>
-    <div id="arrangeGrid" class="arrange-grid"></div>
-    <div class="actions">
-      <button id="arrangeResetBtn" class="small-btn ghost">Start over</button>
-      <button id="arrangeKeepBtn" class="small-btn ghost">Keep as taken</button>
-    </div>
-    <button id="arrangeDoneBtn" class="big-btn" disabled>Make my strip</button>
-  </section>
-
-  <!-- RESULT -->
-  <section id="result" class="screen" aria-label="Your photos">
-    <header class="result-top">
-      <h2>Your photos are ready!</h2>
+      <p class="step-label" id="stepLabel">Step 1 of 2</p>
+      <h2 id="resultTitle">Pick your frame</h2>
+      <p class="fine" id="resultHint">Swipe through the frames below.</p>
     </header>
 
     <div class="slot-wrap">
@@ -108,32 +84,60 @@
         <img id="resultImg" alt="Your photo strip" class="print" />
       </div>
     </div>
-    <p class="fine hold-tip">Tip: press and hold the photo to save it.</p>
 
-    <div class="picker-label">Frame</div>
-    <div id="templatePicker" class="template-picker" role="radiogroup" aria-label="Choose a frame"></div>
+    <!-- step 1: frame -->
+    <div class="step" id="stepFrame">
+      <div id="templatePicker" class="template-picker" role="radiogroup" aria-label="Choose a frame"></div>
+      <div class="seg" id="layoutSeg" role="radiogroup" aria-label="How many photos"></div>
+      <button id="useFrameBtn" class="big-btn">Use this frame</button>
+      <button id="framePickBtn" class="link-btn">or use photos from my phone</button>
+      <button id="toOrderBtn" class="big-btn" hidden>Next: put photos in order</button>
+    </div>
 
-    <div class="row">
-      <div class="seg" role="radiogroup" aria-label="Layout">
-        <button data-layout="strip" class="seg-btn" role="radio">Strip</button>
-        <button data-layout="grid" class="seg-btn" role="radio">Grid</button>
+    <!-- step 2: order -->
+    <div class="step" id="stepOrder" hidden>
+      <div id="orderTray" class="order-tray" aria-label="Your photos"></div>
+      <div class="actions secondary" id="orderTools">
+        <button id="orderResetBtn" class="small-btn ghost">Start over</button>
+        <button id="orderKeepBtn" class="small-btn ghost">Keep as taken</button>
+        <button id="retakeModeBtn" class="small-btn ghost">Retake some</button>
+        <button id="backToFrameBtn" class="small-btn ghost">Change frame</button>
       </div>
+      <button id="orderDoneBtn" class="big-btn" disabled>Looks good</button>
+      <div class="actions" id="retakeTools" hidden>
+        <button id="retakeCancelBtn" class="small-btn ghost">Cancel</button>
+        <button id="retakeGoBtn" class="big-btn" disabled>Reshoot</button>
+      </div>
+    </div>
+
+    <!-- step 3: save -->
+    <div class="step" id="stepDone" hidden>
       <label class="caption-field">
         <span class="sr-only">Caption</span>
         <input id="captionInput" type="text" maxlength="28" value="Merry Christmas" placeholder="Add a caption" />
       </label>
-    </div>
-
-    <div class="actions">
-      <button id="shareBtn" class="big-btn">Share</button>
-      <button id="saveBtn" class="big-btn alt">Save</button>
-    </div>
-    <div class="actions secondary">
-      <button id="reorderBtn" class="small-btn ghost">Change photo order</button>
-      <button id="againBtn" class="small-btn ghost">Take new photos</button>
-      <button id="inviteBtn" class="small-btn ghost">Send the booth to a friend</button>
+      <div class="actions">
+        <button id="saveBtn" class="big-btn alt">Save to Photos</button>
+        <button id="shareBtn" class="big-btn">Share</button>
+      </div>
+      <p class="fine" id="saveHint"></p>
+      <div class="actions secondary">
+        <button id="changeFrameBtn" class="small-btn ghost">Change frame</button>
+        <button id="reorderBtn" class="small-btn ghost">Change order</button>
+        <button id="againBtn" class="small-btn ghost">Take new photos</button>
+        <button id="inviteBtn" class="small-btn ghost">Send the booth to a friend</button>
+      </div>
     </div>
   </section>
+
+  <!-- press-and-hold fallback for saving -->
+  <div id="saveSheet" class="save-sheet" hidden>
+    <div class="save-sheet-inner">
+      <p><strong>Press and hold the photo</strong>, then tap <strong>Save to Photos</strong>.</p>
+      <img id="saveSheetImg" alt="Your photo strip" />
+      <button id="saveSheetClose" class="small-btn">Done</button>
+    </div>
+  </div>
 
   <input id="fileInput" type="file" accept="image/*" multiple hidden />
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

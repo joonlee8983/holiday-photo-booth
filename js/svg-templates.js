@@ -3,8 +3,11 @@
 // The first <text> in the SVG is the title (replaced by the user's caption),
 // the second is the subtitle (kept as designed).
 
-// Tall 2x6 cards count as 'strip', everything else as 'grid' (the layout toggle in the app).
-function layoutGroup(geo) { return geo.height / geo.width >= 2 ? 'strip' : 'grid'; }
+// Layout key = shape + photo count, e.g. 'strip-4', 'grid-4', 'grid-6'.
+// Tall 2x6 cards count as 'strip', everything else as 'grid'.
+function layoutGroup(geo) {
+  return `${geo.height / geo.width >= 2 ? 'strip' : 'grid'}-${geo.slots.length}`;
+}
 // Joon approved the picked frames and the five new options (Dec 18). Anything marked
 // dropped/rejected/draft stays hidden unless ?preview is in the URL.
 const HIDDEN = ['dropped', 'rejected', 'draft'];
