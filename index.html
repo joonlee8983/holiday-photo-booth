@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#22050A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Holiday Photo Booth</title>
+  <meta name="description" content="A Christmas photo booth on your phone. Strike 4 poses, get a festive photo strip. Photos never leave your phone." />
+  <meta property="og:title" content="Holiday Photo Booth" />
+  <meta property="og:description" content="Strike 4 poses and get a festive Christmas photo strip, right on your phone." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og-image.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,600&family=Inter:wght@400;600;700&family=Fredoka:wght@600&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- HOME -->
+  <section id="home" class="screen active" aria-label="Welcome">
+    <div class="marquee">
+      <div class="bulbs" aria-hidden="true"></div>
+      <h1 class="sign"><span>Holiday</span> Photo Booth</h1>
+    </div>
+    <p class="tagline">Strike 4 poses. Get a festive photo strip.</p>
+
+    <div class="layout-pick" role="radiogroup" aria-label="Choose a layout">
+      <button class="layout-card selected" data-layout="strip" role="radio" aria-checked="true">
+        <span class="mini strip" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Classic strip</span>
+      </button>
+      <button class="layout-card" data-layout="grid" role="radio" aria-checked="false">
+        <span class="mini grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>2 x 2 grid</span>
+      </button>
+    </div>
+
+    <button id="enterBtn" class="big-btn">Step inside</button>
+    <button id="homePickBtn" class="link-btn">or use photos from my phone</button>
+
+    <p class="fine">Your photos stay on your phone. Nothing is uploaded.</p>
+  </section>
+
+  <!-- BOOTH -->
+  <section id="booth" class="screen" aria-label="Photo booth">
+    <header class="booth-top">
+      <button id="backBtn" class="icon-btn" aria-label="Back">&#8592;</button>
+      <div class="booth-sign">Photo Booth</div>
+      <button id="soundBtn" class="icon-btn" aria-label="Sound on" aria-pressed="true">&#128276;</button>
+    </header>
+
+    <div class="stage">
+      <div class="curtain left" aria-hidden="true"></div>
+      <div class="curtain right" aria-hidden="true"></div>
+      <div class="viewfinder" id="viewfinder">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="vf-frame" aria-hidden="true"></div>
+        <div id="countdown" class="countdown" aria-live="assertive"></div>
+        <div id="prompt" class="prompt"></div>
+        <div id="flash" class="flash" aria-hidden="true"></div>
+        <div id="camError" class="cam-error" hidden>
+          <p id="camErrorText">We couldn't open the camera.</p>
+          <button id="retryCamBtn" class="small-btn">Try again</button>
+          <button id="errPickBtn" class="small-btn ghost">Use photos instead</button>
+          <p class="fine" id="camErrorHint"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tray" id="tray" aria-label="Photos taken"></div>
+
+    <div class="controls">
+      <button id="flipBtn" class="icon-btn round" aria-label="Switch camera">&#8635;</button>
+      <button id="shutterBtn" class="shutter" aria-label="Start taking photos"><span>Start</span></button>
+      <div class="ctl-spacer"></div>
+    </div>
+  </section>
+
+  <!-- ARRANGE -->
+  <section id="arrange" class="screen" aria-label="Choose the photo order">
+    <header class="result-top">
+      <h2>Pick your order</h2>
+      <p class="fine" id="arrangeHint">Tap your photos in the order you want them on the strip.</p>
+    </header>
+    <div id="arrangeGrid" class="arrange-grid"></div>
+    <div class="actions">
+      <button id="arrangeResetBtn" class="small-btn ghost">Start over</button>
+      <button id="arrangeKeepBtn" class="small-btn ghost">Keep as taken</button>
+    </div>
+    <button id="arrangeDoneBtn" class="big-btn" disabled>Make my strip</button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="screen" aria-label="Your photos">
+    <header class="result-top">
+      <h2>Your photos are ready!</h2>
+    </header>
+
+    <div class="slot-wrap">
+      <div class="slot" aria-hidden="true"></div>
+      <div class="print-area">
+        <img id="resultImg" alt="Your photo strip" class="print" />
+      </div>
+    </div>
+    <p class="fine hold-tip">Tip: press and hold the photo to save it.</p>
+
+    <div class="picker-label">Frame</div>
+    <div id="templatePicker" class="template-picker" role="radiogroup" aria-label="Choose a frame"></div>
+
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Layout">
+        <button data-layout="strip" class="seg-btn" role="radio">Strip</button>
+        <button data-layout="grid" class="seg-btn" role="radio">Grid</button>
+      </div>
+      <label class="caption-field">
+        <span class="sr-only">Caption</span>
+        <input id="captionInput" type="text" maxlength="28" value="Merry Christmas" placeholder="Add a caption" />
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="shareBtn" class="big-btn">Share</button>
+      <button id="saveBtn" class="big-btn alt">Save</button>
+    </div>
+    <div class="actions secondary">
+      <button id="reorderBtn" class="small-btn ghost">Change photo order</button>
+      <button id="againBtn" class="small-btn ghost">Take new photos</button>
+      <button id="inviteBtn" class="small-btn ghost">Send the booth to a friend</button>
+    </div>
+  </section>
+
+  <input id="fileInput" type="file" accept="image/*" multiple hidden />
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

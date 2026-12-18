@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "how_to_compose": "Canvas size = layout width x height. Draw each photo into its slot (cover-crop, mirror front-camera shots before drawing), then draw the template SVG on top at 0,0 full size. Slots are transparent holes in the SVG. Export PNG/JPEG at this size.",
+  "layouts": {
+    "strip-4": {
+      "width": 600,
+      "height": 1800,
+      "slots": [
+        {
+          "x": 40,
+          "y": 40,
+          "w": 520,
+          "h": 360
+        },
+        {
+          "x": 40,
+          "y": 424,
+          "w": 520,
+          "h": 360
+        },
+        {
+          "x": 40,
+          "y": 808,
+          "w": 520,
+          "h": 360
+        },
+        {
+          "x": 40,
+          "y": 1192,
+          "w": 520,
+          "h": 360
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1552,
+        "w": 600,
+        "h": 248
+      },
+      "print": "2 x 6 in at 300 dpi"
+    },
+    "grid-2x2": {
+      "width": 1200,
+      "height": 1500,
+      "slots": [
+        {
+          "x": 48,
+          "y": 48,
+          "w": 540,
+          "h": 540
+        },
+        {
+          "x": 612,
+          "y": 48,
+          "w": 540,
+          "h": 540
+        },
+        {
+          "x": 48,
+          "y": 612,
+          "w": 540,
+          "h": 540
+        },
+        {
+          "x": 612,
+          "y": 612,
+          "w": 540,
+          "h": 540
+        }
+      ],
+      "caption": {
+        "x": 0,
+        "y": 1152,
+        "w": 1200,
+        "h": 348
+      },
+      "print": "4 x 5 in at 300 dpi"
+    }
+  },
+  "templates": [
+    {
+      "id": "silent-night",
+      "name": "Silent Night",
+      "layout": "strip-4",
+      "overlay": "templates/silent-night.svg",
+      "description": "Navy night sky, falling snow, a snow drift and gold stars.",
+      "default_text": {
+        "title": "Silent Night",
+        "subtitle": "DECEMBER 2026"
+      },
+      "season": "christmas"
+    },
+    {
+      "id": "plaid-cabin",
+      "name": "Plaid Cabin",
+      "layout": "strip-4",
+      "overlay": "templates/plaid-cabin.svg",
+      "description": "Red and green tartan with a cream name plate.",
+      "default_text": {
+        "title": "Merry Christmas",
+        "subtitle": "2026"
+      },
+      "season": "christmas"
+    },
+    {
+      "id": "candy-cane",
+      "name": "Candy Cane",
+      "layout": "grid-2x2",
+      "overlay": "templates/candy-cane.svg",
+      "description": "Red and white diagonal stripes, rounded caption badge.",
+      "default_text": {
+        "title": "Sweet Season",
+        "subtitle": "2026"
+      },
+      "season": "christmas"
+    },
+    {
+      "id": "gingerbread",
+      "name": "Gingerbread",
+      "layout": "strip-4",
+      "overlay": "templates/gingerbread.svg",
+      "description": "Cookie brown with piped icing and two gingerbread people.",
+      "default_text": {
+        "title": "Warm Wishes",
+        "subtitle": "FRESH FROM THE OVEN"
+      },
+      "season": "christmas"
+    },
+    {
+      "id": "string-lights",
+      "name": "String Lights",
+      "layout": "grid-2x2",
+      "overlay": "templates/string-lights.svg",
+      "description": "Deep green with strings of glowing bulbs.",
+      "default_text": {
+        "title": "Merry & Bright",
+        "subtitle": "2026"
+      },
+      "season": "christmas"
+    },
+    {
+      "id": "gold-minimal",
+      "name": "Gold Minimal",
+      "layout": "strip-4",
+      "overlay": "templates/gold-minimal.svg",
+      "description": "Ivory card, thin gold double rule, quiet serif.",
+      "default_text": {
+        "title": "Season's Greetings",
+        "subtitle": "2026"
+      },
+      "season": "christmas"
+    }
+  ]
+}
