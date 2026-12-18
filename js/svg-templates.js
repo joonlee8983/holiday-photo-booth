@@ -5,8 +5,10 @@
 
 // Tall 2x6 cards count as 'strip', everything else as 'grid' (the layout toggle in the app).
 function layoutGroup(geo) { return geo.height / geo.width >= 2 ? 'strip' : 'grid'; }
-// Only frames Joon approved are shown; ?preview in the URL also shows options still under review.
-function visible(t, showAll) { return showAll || !t.status || t.status === 'picked'; }
+// Joon approved the picked frames and the five new options (Dec 18). Anything marked
+// dropped/rejected/draft stays hidden unless ?preview is in the URL.
+const HIDDEN = ['dropped', 'rejected', 'draft'];
+function visible(t, showAll) { return showAll || !HIDDEN.includes(t.status); }
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
